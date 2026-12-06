@@ -1,0 +1,26 @@
+x-app: &app
+  build: .
+  image: formlens-pro
+  env_file: .env
+  environment:
+    DATA_DIR: /data
+  volumes:
+    - data:/data
+
+services:
+  web:
+    <<: *app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 30s
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "formlens.worker"]
+    restart: unless-stopped
+
+volumes:
+  data:

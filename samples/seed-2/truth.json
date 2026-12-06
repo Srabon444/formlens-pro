@@ -1,0 +1,270 @@
+[
+  {
+    "file": "01-credit_card.jpg",
+    "form_type": "credit_card",
+    "fields": {
+      "full_name": "Karim Hossain",
+      "father_name": "Arif Hossain",
+      "mother_name": "Tahmina Sarkar",
+      "date_of_birth": "12 Mar 1970",
+      "nid_number": "19708822069688539",
+      "mobile": "+880 1311-535594",
+      "email": null,
+      "present_address": "House 8, Sector 7, Uttara, Dhaka 1230",
+      "profession": "Civil Engineer",
+      "employer": "Padma Builders",
+      "monthly_income": "1,20,000",
+      "card_type": "Platinum",
+      "requested_limit": "Tk 3,60,000/-"
+    },
+    "planted_errors": [],
+    "bangla_digits": [
+      "nid_number"
+    ]
+  },
+  {
+    "file": "02-account_opening.png",
+    "form_type": "account_opening",
+    "fields": {
+      "full_name": "Ayesha Chowdhury",
+      "father_name": "Tanvir Chowdhury",
+      "mother_name": "Ayesha Uddin",
+      "date_of_birth": "20-05-1975",
+      "nid_number": "19753975565325960",
+      "mobile": "+88019582284",
+      "email": null,
+      "present_address": "Flat 4B, 27 Lake Circus, Kalabagan, Dhaka 1205",
+      "account_type": "Savings",
+      "initial_deposit": "1000",
+      "nominee_name": "Karim Uddin",
+      "nominee_relation": "Son"
+    },
+    "planted_errors": [
+      "mobile"
+    ],
+    "bangla_digits": []
+  },
+  {
+    "file": "03-credit_card.pdf",
+    "form_type": "credit_card",
+    "fields": {
+      "full_name": "Karim Uddin",
+      "father_name": "Sajid Uddin",
+      "mother_name": "Ayesha Talukder",
+      "date_of_birth": "20 Nov 1987",
+      "nid_number": "6807957438",
+      "mobile": "01529669621",
+      "email": "karim.uddin@example.com",
+      "present_address": "House 12, Road 5, Dhanmondi, Dhaka 1205",
+      "profession": "Teacher",
+      "employer": "Green Valley School",
+      "monthly_income": "60,000",
+      "card_type": "Classic",
+      "requested_limit": "480000"
+    },
+    "planted_errors": [
+      "requested_limit"
+    ],
+    "bangla_digits": []
+  },
+  {
+    "file": "04-account_opening.jpg",
+    "form_type": "account_opening",
+    "fields": {
+      "full_name": "Sabrina Hossain",
+      "father_name": "Sajid Hossain",
+      "mother_name": "Karim Akter",
+      "date_of_birth": "24/02/1997",
+      "nid_number": "19971071064536728",
+      "mobile": "01736-938411",
+      "email": "sabrina.hossain@example.com",
+      "present_address": "22 Zindabazar, Sylhet 3100",
+      "account_type": "Current",
+      "initial_deposit": "BDT 2,000",
+      "nominee_name": "Rahim Rahman",
+      "nominee_relation": "Wife"
+    },
+    "planted_errors": [
+      "initial_deposit"
+    ],
+    "bangla_digits": []
+  },
+  {
+    "file": "05-credit_card.png",
+    "form_type": "credit_card",
+    "fields": {
+      "full_name": "Rakib Hossain",
+      "father_name": null,
+      "mother_name": "Karim Ahmed",
+      "date_of_birth": "04/02/1981",
+      "nid_number": "4877446315",
+      "mobile": "+880 1869-580391",
+      "email": "rakib.hossain@example.com",
+      "present_address": "Holding 33, Jamal Khan Road, Chattogram 4000",
+      "profession": "Accountant",
+      "employer": "Delta Traders",
+      "monthly_income": "BDT 60,000",
+      "card_type": "Gold",
+      "requested_limit": "Tk 1,80,000/-"
+    },
+    "planted_errors": [
+      "father_name"
+    ],
+    "bangla_digits": [
+      "nid_number"
+    ]
+  },
+  {
+    "file": "06-account_opening.pdf",
+    "form_type": "account_opening",
+    "fields": {
+      "full_name": "Sajid Islam",
+      "father_name": "Imran Islam",
+      "mother_name": "Farhana Akter",
+      "date_of_birth": "28 Jun 1990",
+      "nid_number": "3579087518",
+      "mobile": "01893594104",
+      "email": null,
+      "present_address": "14/2 Green Road, Panthapath, Dhaka 1215",
+      "account_type": "Current",
+      "initial_deposit": "Tk 1,00,000/-",
+      "nominee_name": "Lamia Mia",
+      "nominee_relation": "Husband"
+    },
+    "planted_errors": [],
+    "bangla_digits": []
+  },
+  {
+    "file": "07-credit_card.jpg",
+    "form_type": "credit_card",
+    "fields": {
+      "full_name": "Nusrat Chowdhury",
+      "father_name": "Nusrat Chowdhury",
+      "mother_name": "Sharmin Chowdhury",
+      "date_of_birth": "16 Sep 1965",
+      "nid_number": "4678113420",
+      "mobile": "01335-348364",
+      "email": null,
+      "present_address": "Holding 33, Jamal Khan Road, Chattogram 4000",
+      "profession": "Doctor",
+      "employer": "City Care Hospital",
+      "monthly_income": "2,50,000",
+      "card_type": "Platinum",
+      "requested_limit": "500000"
+    },
+    "planted_errors": [],
+    "bangla_digits": []
+  },
+  {
+    "file": "08-account_opening.png",
+    "form_type": "account_opening",
+    "fields": {
+      "full_name": "Sajid Talukder",
+      "father_name": "Rakib Talukder",
+      "mother_name": "Sharmin Talukder",
+      "date_of_birth": "17/05/1979",
+      "nid_number": "19799183330414289",
+      "mobile": "014253872",
+      "email": null,
+      "present_address": "Flat 4B, 27 Lake Circus, Kalabagan, Dhaka 1205",
+      "account_type": "Current",
+      "initial_deposit": "25,000",
+      "nominee_name": "Lamia Ahmed",
+      "nominee_relation": "Son"
+    },
+    "planted_errors": [
+      "mobile"
+    ],
+    "bangla_digits": []
+  },
+  {
+    "file": "09-credit_card.pdf",
+    "form_type": "credit_card",
+    "fields": {
+      "full_name": "Tahmina Hossain",
+      "father_name": "Rakib Hossain",
+      "mother_name": "Lamia Sarkar",
+      "date_of_birth": "01-09-1992",
+      "nid_number": "19922832613901224",
+      "mobile": "01642351679",
+      "email": "tahmina.hossain@example.com",
+      "present_address": "Village Charpara, Mymensingh Sadar 2200",
+      "profession": "Business Owner",
+      "employer": null,
+      "monthly_income": "150000",
+      "card_type": "Platinum",
+      "requested_limit": "12,00,000"
+    },
+    "planted_errors": [
+      "requested_limit"
+    ],
+    "bangla_digits": [
+      "nid_number"
+    ]
+  },
+  {
+    "file": "10-account_opening.jpg",
+    "form_type": "account_opening",
+    "fields": {
+      "full_name": "Sabrina Hossain",
+      "father_name": "Tanvir Hossain",
+      "mother_name": "Farhana Ahmed",
+      "date_of_birth": "10 Aug 1990",
+      "nid_number": "19900131160960824",
+      "mobile": "01541-112023",
+      "email": null,
+      "present_address": "14/2 Green Road, Panthapath, Dhaka 1215",
+      "account_type": "Current",
+      "initial_deposit": "Tk 2,000/-",
+      "nominee_name": "Sharmin Chowdhury",
+      "nominee_relation": "Daughter"
+    },
+    "planted_errors": [
+      "initial_deposit"
+    ],
+    "bangla_digits": []
+  },
+  {
+    "file": "11-credit_card.png",
+    "form_type": "credit_card",
+    "fields": {
+      "full_name": "Lamia Rahman",
+      "father_name": null,
+      "mother_name": "Jannat Uddin",
+      "date_of_birth": "14/12/1979",
+      "nid_number": "19796605215667740",
+      "mobile": "01884-228729",
+      "email": "lamia.rahman@example.com",
+      "present_address": "22 Zindabazar, Sylhet 3100",
+      "profession": "Doctor",
+      "employer": "City Care Hospital",
+      "monthly_income": "BDT 2,50,000",
+      "card_type": "Classic",
+      "requested_limit": "Tk 2,50,000/-"
+    },
+    "planted_errors": [
+      "father_name"
+    ],
+    "bangla_digits": []
+  },
+  {
+    "file": "12-account_opening.pdf",
+    "form_type": "account_opening",
+    "fields": {
+      "full_name": "Sajid Sarkar",
+      "father_name": "Tanvir Sarkar",
+      "mother_name": "Sabrina Mia",
+      "date_of_birth": "13 Aug 1987",
+      "nid_number": "8632820813",
+      "mobile": "01727344805",
+      "email": "sajid.sarkar@example.com",
+      "present_address": "House 41, Block C, Bashundhara R/A, Dhaka 1229",
+      "account_type": "Savings",
+      "initial_deposit": "BDT 50,000",
+      "nominee_name": "Nusrat Sarkar",
+      "nominee_relation": "Daughter"
+    },
+    "planted_errors": [],
+    "bangla_digits": []
+  }
+]

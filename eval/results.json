@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-18",
+  "model": "gemini-3.1-flash-lite",
+  "source": "pipeline run",
+  "seed": 2,
+  "n_documents": 12,
+  "filled": {
+    "correct": 138,
+    "total": 141,
+    "rate": 0.9787,
+    "ci": [
+      0.9393,
+      0.9927
+    ]
+  },
+  "blank": {
+    "correct": 9,
+    "total": 9
+  },
+  "planted": {
+    "caught": 8,
+    "total": 8
+  },
+  "clean_forms_passing": {
+    "passed": 3,
+    "total": 4
+  },
+  "seconds": {
+    "mean": 2.9,
+    "max": 4.1
+  },
+  "misses": [
+    {
+      "file": "01-credit_card.jpg",
+      "field": "nid_number",
+      "expected": "19708822069688539",
+      "got": "১৯৭০৮৮২২০৬৯৮৮৫৩৯"
+    },
+    {
+      "file": "05-credit_card.png",
+      "field": "nid_number",
+      "expected": "4877446315",
+      "got": "৮৬৭৭৪৪৬৩১৫"
+    },
+    {
+      "file": "09-credit_card.pdf",
+      "field": "nid_number",
+      "expected": "19922832613901224",
+      "got": "১৯২২৮২৬১৩৯১২২৪"
+    }
+  ]
+}
