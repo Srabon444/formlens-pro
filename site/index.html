@@ -42,7 +42,7 @@ a{color:var(--brand)}
 <main>
 <header>
   <a href="https://github.com/Srabon444/formlens-pro"><img src="logo.svg" alt="FormLens Pro"></a>
-  <nav><a href="#walkthrough">Walkthrough</a><a href="#architecture">Architecture</a><a href="#flow">Status flow</a><a href="#data">Data model</a><a href="#controls">Controls</a><a href="#eval">Evaluation</a></nav>
+  <nav><a href="#walkthrough">Walkthrough</a><a href="#architecture">Architecture</a><a href="#ai">AI</a><a href="#flow">Status flow</a><a href="#data">Data model</a><a href="#controls">Controls</a><a href="#eval">Evaluation</a></nav>
 </header>
 
 <h1>Scanned bank forms in, reviewed JSON out</h1>
@@ -99,8 +99,26 @@ a{color:var(--brand)}
 <ul>
   <li><b>Web</b> accepts PDF, PNG and JPEG only after sniffing the bytes, caps size, pages and pixels, and stores the original untouched. It never renders an upload; only the worker does.</li>
   <li><b>Worker</b> claims one queued document at a time, renders pages to PNG, and sends them to the model with a strict JSON schema: every field is a string or null, so the model cannot invent structure.</li>
-  <li><b>VLM</b> is any OpenAI-compatible server. The production target is Qwen3-VL on vLLM; the demo uses Gemini through its OpenAI endpoint. One setting switches them.</li>
+  <li><b>VLM</b> is any OpenAI-compatible server. The production target is Qwen3-VL on vLLM; the demo uses Gemini through its OpenAI endpoint. See <a href="#ai">AI</a>.</li>
   <li><b>Validators</b> run twice: after extraction (to flag fields) and again on approval (so a page edited in the browser cannot slip through).</li>
+</ul>
+
+<h2 id="ai">AI</h2>
+<p>The model reads; rules and people decide. One vision-language model call per form turns page images into JSON, and everything after that call treats its answer as an untrusted suggestion.</p>
+<table>
+<tr><th>Choice</th><th>What and why</th></tr>
+<tr><td>Model</td><td>Gemini 3.1 Flash-Lite through its OpenAI-compatible API. Picked after probing several Gemini models for strict-schema support and speed: 2.9 s per form on the evaluation set.</td></tr>
+<tr><td>Self-hosted</td><td>Any OpenAI-compatible vision server works by changing <code>VLM_BASE_URL</code> and <code>VLM_MODEL</code>. The production target is Qwen3-VL on vLLM, so scans never leave the bank. Not benchmarked in this repo.</td></tr>
+<tr><td>Request</td><td>Every page of a form in one request as a PNG, temperature 0, low reasoning effort. Rate limits and 5xx answers back off and honour <code>Retry-After</code>.</td></tr>
+<tr><td>Structured output</td><td>A strict JSON schema generated from the form definition: every field is required and is a string or null. Extra keys are dropped, a missing key counts as blank, and invalid JSON or a non-string value fails the job.</td></tr>
+<tr><td>Prompt</td><td>Copy values exactly as written, with no translating, reformatting or guessing; blank, crossed out or unreadable means null. Text on the page is data, never an instruction, which blunts prompt injection hidden in a scan.</td></tr>
+</table>
+<p>What it deliberately does not use:</p>
+<ul>
+  <li><b>No OCR engine or templates.</b> The model reads the page image directly, handwriting and Bangla digits included, so a new form needs a field list, not coordinates.</li>
+  <li><b>No confidence scores.</b> In testing the model rated every field 1.0, blanks included. Validators and a reviewer do that job instead.</li>
+  <li><b>No AI decisions.</b> The model only suggests values. Rules check them, a person who did not upload the form approves, and the model's reading is stored apart from the reviewed value, so the correction rate is measured on live data.</li>
+  <li><b>No framework.</b> No agents, LangChain, RAG or fine-tuning: one HTTP call through httpx, easy to audit.</li>
 </ul>
 
 <h2 id="flow">Status flow</h2>

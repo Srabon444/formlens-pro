@@ -51,7 +51,26 @@ result before anything reaches core banking. Each step lands in a hash-chained a
 - **Four eyes.** No one can approve a form they uploaded. Operators see only their own uploads.
 - **Audit you can check.** Every transition and edit is one transaction with an audit row. Rows are hash-chained,
   values are masked, and database triggers refuse to change the log, approved fields or the core hand-off.
-- **Any OpenAI-compatible VLM.** Built for Qwen3-VL on vLLM; the demo runs on Gemini through its OpenAI endpoint.
+- **Any OpenAI-compatible VLM.** Gemini in the demo, a self-hosted Qwen3-VL in production. See [AI](#ai).
+
+## AI
+
+| | |
+| --- | --- |
+| **Model** | Gemini 3.1 Flash-Lite, a multimodal model, through its OpenAI-compatible API. Picked after probing several Gemini models for strict-schema support and speed: 2.9 s per form. |
+| **Self-hosted** | Any OpenAI-compatible vision server works by changing two settings. The production target is Qwen3-VL on vLLM, so scans never leave the bank. Not benchmarked in this repo. |
+| **One call per form** | Every page goes in a single request as a PNG, at temperature 0 with low reasoning effort. |
+| **Structured output** | A strict JSON schema is generated from the form definition: each field is a string or null, with no extra keys. |
+| **Prompt** | Copy values exactly as written, with no translating, reformatting or guessing; blank or unreadable means null. Text on the page is data, never an instruction. |
+
+What it deliberately does not use:
+
+- **No OCR or templates.** The model reads the page image directly, handwriting and Bangla digits included.
+- **No confidence scores.** In testing the model rated every field 1.0, blanks included, so rules and a reviewer
+  replace them.
+- **No AI decisions.** The model only suggests values. Validators check them and a person approves. Its reading is
+  stored apart from the reviewed value, so every correction is measured.
+- **No framework.** No agents, LangChain, RAG or fine-tuning: one HTTP call through httpx.
 
 ## Evaluation
 
