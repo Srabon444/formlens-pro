@@ -2,7 +2,7 @@ name: Pages
 
 on:
   push:
-    branches: [ashraful-dev/initial-build]
+    branches: [dev]
     paths: ['site/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
