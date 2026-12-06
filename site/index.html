@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FormLens Pro: architecture and data model</title>
+<meta name="description" content="How FormLens Pro turns scanned bank forms into reviewed, audited JSON: architecture, status flow, data model and evaluation.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f7f7fd;--surface:#fff;--ink:#0e0d29;--muted:#5b5a78;--line:#dcdbf3;--brand:#4f46e5;--soft:#eeedfd;--amber:#f59e0b;--amber-soft:#fef3c7;--green:#10b981;--green-soft:#d1fae5;--red:#e11d48;--red-soft:#ffe4e6;--mono:ui-monospace,"SFMono-Regular",Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:2rem 1.25rem 4rem}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--line);padding-bottom:1.25rem}
+header img{height:44px}
+nav a{color:var(--muted);text-decoration:none;margin-left:1rem;font-size:.95rem}
+nav a:hover{color:var(--brand)}
+h1{font-size:2rem;line-height:1.2;margin:2rem 0 .5rem}
+h2{font-size:1.4rem;margin:3rem 0 .75rem;padding-top:.5rem}
+h3{font-size:1.05rem;margin:1.5rem 0 .5rem}
+p.lead{font-size:1.15rem;color:var(--muted);max-width:46rem}
+code{font-family:var(--mono);font-size:.88em;background:var(--soft);padding:.1em .35em;border-radius:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1.25rem;margin:1rem 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1rem}
+.tile b{display:block;font-size:1.6rem;color:var(--brand)}
+.tile span{color:var(--muted);font-size:.9rem}
+table{width:100%;border-collapse:collapse;font-size:.93rem}
+th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+td code{white-space:nowrap}
+video{width:100%;border-radius:12px;border:1px solid var(--line);background:#000}
+svg.diagram{width:100%;height:auto;display:block}
+.pill{display:inline-block;font-size:.8rem;padding:.05rem .5rem;border-radius:99px;background:var(--soft);color:var(--brand);font-weight:600}
+ul{padding-left:1.2rem}
+li{margin:.25rem 0}
+footer{margin-top:4rem;color:var(--muted);font-size:.9rem;border-top:1px solid var(--line);padding-top:1rem}
+a{color:var(--brand)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <a href="https://github.com/Srabon444/formlens-pro"><img src="logo.svg" alt="FormLens Pro"></a>
+  <nav><a href="#walkthrough">Walkthrough</a><a href="#architecture">Architecture</a><a href="#flow">Status flow</a><a href="#data">Data model</a><a href="#controls">Controls</a><a href="#eval">Evaluation</a></nav>
+</header>
+
+<h1>Scanned bank forms in, reviewed JSON out</h1>
+<p class="lead">FormLens Pro reads credit card and account opening forms with a vision-language model, checks every field against Bangladesh banking rules, and holds each form until a second person approves it. Nothing reaches the core banking hand-off without that approval, and every step is written to a hash-chained audit log.</p>
+
+<div class="grid">
+  <div class="tile"><b>2 forms</b><span>Credit card (13 fields), account opening (12 fields)</span></div>
+  <div class="tile"><b>Async</b><span><code>POST</code> returns 202 at once; a worker does the slow model call</span></div>
+  <div class="tile"><b>Four eyes</b><span>The person who uploaded a form can never approve it</span></div>
+  <div class="tile"><b>Append only</b><span>Audit rows are hash-chained and the database refuses edits</span></div>
+</div>
+
+<h2 id="walkthrough">Walkthrough</h2>
+<video controls preload="metadata" poster="media/poster.png" src="media/walkthrough.mp4"></video>
+<p>Upload through the API, watch the worker extract, fix a flagged field, approve as a second reviewer, and check the audit chain.</p>
+
+<h2 id="architecture">Architecture</h2>
+<div class="card">
+<svg class="diagram" viewBox="0 0 900 300" role="img" aria-label="Clients post forms to the FastAPI web app, which stores them in SQLite and on disk; a worker claims queued documents, renders pages, calls the VLM and writes fields back for review.">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b5a78"/></marker></defs>
+  <g font-family="system-ui,sans-serif" font-size="14" fill="#0e0d29">
+    <rect x="10" y="40" width="160" height="70" rx="10" fill="#fff" stroke="#dcdbf3"/>
+    <text x="90" y="70" text-anchor="middle" font-weight="600">Branch system</text>
+    <text x="90" y="92" text-anchor="middle" fill="#5b5a78" font-size="12">POST /api/documents</text>
+    <rect x="10" y="190" width="160" height="70" rx="10" fill="#fff" stroke="#dcdbf3"/>
+    <text x="90" y="220" text-anchor="middle" font-weight="600">Reviewer</text>
+    <text x="90" y="242" text-anchor="middle" fill="#5b5a78" font-size="12">browser, session + CSRF</text>
+    <rect x="250" y="100" width="190" height="100" rx="10" fill="#eeedfd" stroke="#4f46e5"/>
+    <text x="345" y="135" text-anchor="middle" font-weight="600">Web (FastAPI)</text>
+    <text x="345" y="157" text-anchor="middle" fill="#5b5a78" font-size="12">upload checks, review UI</text>
+    <text x="345" y="175" text-anchor="middle" fill="#5b5a78" font-size="12">validators, approval</text>
+    <rect x="510" y="20" width="170" height="80" rx="10" fill="#fff" stroke="#dcdbf3"/>
+    <text x="595" y="52" text-anchor="middle" font-weight="600">SQLite (WAL)</text>
+    <text x="595" y="74" text-anchor="middle" fill="#5b5a78" font-size="12">queue, fields, audit</text>
+    <rect x="510" y="200" width="170" height="80" rx="10" fill="#fff" stroke="#dcdbf3"/>
+    <text x="595" y="232" text-anchor="middle" font-weight="600">Files</text>
+    <text x="595" y="254" text-anchor="middle" fill="#5b5a78" font-size="12">original + page PNGs</text>
+    <rect x="740" y="100" width="150" height="100" rx="10" fill="#fef3c7" stroke="#f59e0b"/>
+    <text x="815" y="135" text-anchor="middle" font-weight="600">Worker</text>
+    <text x="815" y="157" text-anchor="middle" fill="#5b5a78" font-size="12">claim, render,</text>
+    <text x="815" y="175" text-anchor="middle" fill="#5b5a78" font-size="12">extract, retry</text>
+    <rect x="740" y="10" width="150" height="56" rx="10" fill="#fff" stroke="#dcdbf3" stroke-dasharray="5 4"/>
+    <text x="815" y="35" text-anchor="middle" font-weight="600">VLM endpoint</text>
+    <text x="815" y="54" text-anchor="middle" fill="#5b5a78" font-size="12">OpenAI-compatible</text>
+  </g>
+  <g stroke="#5b5a78" stroke-width="1.6" fill="none" marker-end="url(#a)">
+    <path d="M170 75 L248 130"/><path d="M170 225 L248 170"/>
+    <path d="M440 135 L508 70"/><path d="M440 165 L508 230"/>
+    <path d="M738 135 L682 70"/><path d="M738 165 L682 230"/>
+    <path d="M815 98 L815 68"/>
+  </g>
+</svg>
+</div>
+<ul>
+  <li><b>Web</b> accepts PDF, PNG and JPEG only after sniffing the bytes, caps size, pages and pixels, and stores the original untouched. It never renders an upload; only the worker does.</li>
+  <li><b>Worker</b> claims one queued document at a time, renders pages to PNG, and sends them to the model with a strict JSON schema: every field is a string or null, so the model cannot invent structure.</li>
+  <li><b>VLM</b> is any OpenAI-compatible server. The production target is Qwen3-VL on vLLM; the demo uses Gemini through its OpenAI endpoint. One setting switches them.</li>
+  <li><b>Validators</b> run twice: after extraction (to flag fields) and again on approval (so a page edited in the browser cannot slip through).</li>
+</ul>
+
+<h2 id="flow">Status flow</h2>
+<div class="card">
+<svg class="diagram" viewBox="0 0 900 230" role="img" aria-label="queued to processing; processing to needs review, back to queued on a retryable error, or to failed; failed can be retried to queued; needs review ends in approved or rejected.">
+  <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b5a78"/></marker></defs>
+  <g font-family="system-ui,sans-serif" font-size="14" font-weight="600" text-anchor="middle">
+    <rect x="10" y="90" width="120" height="44" rx="22" fill="#eeedfd" stroke="#4f46e5"/><text x="70" y="117" fill="#4f46e5">queued</text>
+    <rect x="200" y="90" width="140" height="44" rx="22" fill="#fef3c7" stroke="#f59e0b"/><text x="270" y="117" fill="#92400e">processing</text>
+    <rect x="430" y="90" width="150" height="44" rx="22" fill="#fff" stroke="#4f46e5"/><text x="505" y="117" fill="#0e0d29">needs_review</text>
+    <rect x="680" y="30" width="130" height="44" rx="22" fill="#d1fae5" stroke="#10b981"/><text x="745" y="57" fill="#065f46">approved</text>
+    <rect x="680" y="150" width="130" height="44" rx="22" fill="#ffe4e6" stroke="#e11d48"/><text x="745" y="177" fill="#9f1239">rejected</text>
+    <rect x="210" y="175" width="120" height="44" rx="22" fill="#ffe4e6" stroke="#e11d48"/><text x="270" y="202" fill="#9f1239">failed</text>
+  </g>
+  <g stroke="#5b5a78" stroke-width="1.6" fill="none" marker-end="url(#b)">
+    <path d="M130 112 L198 112"/><path d="M340 112 L428 112"/>
+    <path d="M580 105 L678 58"/><path d="M580 120 L678 168"/>
+    <path d="M270 134 L270 173"/>
+    <path d="M250 90 C230 40 110 40 85 88"/>
+    <path d="M210 205 C120 205 70 180 66 136"/>
+  </g>
+  <g font-family="system-ui,sans-serif" font-size="12" fill="#5b5a78">
+    <text x="165" y="40">retryable error, backoff</text>
+    <text x="85" y="222">retry (reviewer)</text>
+    <text x="280" y="160">3rd attempt or fatal</text>
+  </g>
+</svg>
+</div>
+<ul>
+  <li>Every move is one <code>BEGIN IMMEDIATE</code> transaction: a compare-and-set on the current status plus one audit row. A lost race changes nothing.</li>
+  <li>Every claim increments <code>claims</code>, a counter that never resets, and the worker writes its result only if <code>claims</code> still matches. A worker that stalled, was swept and woke up later cannot overwrite a newer run, even after a manual retry.</li>
+  <li>A claim older than ten minutes is swept back to the queue, or to <code>failed</code> after three attempts. Rate limits honour <code>Retry-After</code>.</li>
+  <li>Each edit bumps <code>fields_version</code>; approving from a stale page is refused.</li>
+</ul>
+
+<h2 id="data">Data model</h2>
+<div class="card">
+<svg class="diagram" viewBox="0 0 900 400" role="img" aria-label="Entity relationship diagram: users upload documents; documents have fields, document_uploads, one core_submission and many audit_log rows.">
+  <g font-family="ui-monospace,Menlo,monospace" font-size="12.5" fill="#0e0d29">
+    <rect x="10" y="10" width="200" height="130" rx="8" fill="#fff" stroke="#dcdbf3"/>
+    <rect x="10" y="10" width="200" height="28" rx="8" fill="#4f46e5"/><text x="20" y="29" fill="#fff" font-weight="700">users</text>
+    <text x="20" y="58">id PK</text><text x="20" y="76">name UNIQUE</text><text x="20" y="94">role operator|reviewer</text><text x="20" y="112">password_hash</text><text x="20" y="130">api_key_hash</text>
+
+    <rect x="320" y="10" width="250" height="300" rx="8" fill="#fff" stroke="#4f46e5"/>
+    <rect x="320" y="10" width="250" height="28" rx="8" fill="#4f46e5"/><text x="330" y="29" fill="#fff" font-weight="700">documents</text>
+    <text x="330" y="58">id PK (uuid4 hex)</text><text x="330" y="76">form_type</text><text x="330" y="94">sha256  (dedup index)</text><text x="330" y="112">mime, size_bytes, pages</text><text x="330" y="130">status</text><text x="330" y="148">attempts, claims (fence)</text><text x="330" y="166">run_after, claimed_at</text><text x="330" y="184">error, reject_reason</text><text x="330" y="202">fields_version</text><text x="330" y="220">uploaded_by FK users</text><text x="330" y="238">reviewed_by FK users</text><text x="330" y="256">model, extract_ms</text><text x="330" y="274">raw_output</text><text x="330" y="292">created_at, updated_at</text>
+
+    <rect x="680" y="10" width="210" height="110" rx="8" fill="#fff" stroke="#dcdbf3"/>
+    <rect x="680" y="10" width="210" height="28" rx="8" fill="#4f46e5"/><text x="690" y="29" fill="#fff" font-weight="700">fields</text>
+    <text x="690" y="58">document_id FK  PK</text><text x="690" y="76">key            PK</text><text x="690" y="94">extracted (model)</text><text x="690" y="112">value (reviewed)</text>
+
+    <rect x="680" y="140" width="210" height="110" rx="8" fill="#fff" stroke="#dcdbf3"/>
+    <rect x="680" y="140" width="210" height="28" rx="8" fill="#10b981"/><text x="690" y="159" fill="#fff" font-weight="700">core_submissions</text>
+    <text x="690" y="188">id PK</text><text x="690" y="206">document_id UNIQUE</text><text x="690" y="224">payload (JSON)</text><text x="690" y="242">approved_by FK users</text>
+
+    <rect x="10" y="190" width="200" height="90" rx="8" fill="#fff" stroke="#dcdbf3"/>
+    <rect x="10" y="190" width="200" height="28" rx="8" fill="#4f46e5"/><text x="20" y="209" fill="#fff" font-weight="700">document_uploads</text>
+    <text x="20" y="238">document_id FK  PK</text><text x="20" y="256">user_id FK      PK</text><text x="20" y="274">created_at</text>
+
+    <rect x="320" y="330" width="570" height="62" rx="8" fill="#fff" stroke="#f59e0b"/>
+    <rect x="320" y="330" width="120" height="62" rx="8" fill="#f59e0b"/><text x="330" y="366" fill="#fff" font-weight="700">audit_log</text>
+    <text x="452" y="356">id, document_id, actor, action, detail (masked)</text><text x="452" y="376">created_at, prev_hash, hash UNIQUE</text>
+  </g>
+  <g stroke="#5b5a78" stroke-width="1.4" fill="none">
+    <path d="M210 75 L318 75"/><path d="M570 60 L678 60"/><path d="M570 190 L678 190"/>
+    <path d="M210 235 L318 235"/><path d="M110 140 L110 188"/><path d="M445 310 L445 328"/>
+  </g>
+</svg>
+</div>
+<table>
+<tr><th>Table</th><th>Rule the database enforces</th></tr>
+<tr><td><code>documents</code></td><td>Status is one of six values. The same file for the same form type is stored once (partial unique index, rejected rows excluded); a second upload adds a <code>document_uploads</code> row instead.</td></tr>
+<tr><td><code>fields</code></td><td>Triggers refuse insert, update and delete unless the document is in <code>needs_review</code>. Approved data cannot change.</td></tr>
+<tr><td><code>core_submissions</code></td><td>The record handed to core banking. One per document, written only on approval; update and delete are refused.</td></tr>
+<tr><td><code>audit_log</code></td><td>Each row stores the hash of the previous one. Update and delete are refused, with <code>recursive_triggers</code> on so <code>REPLACE</code> cannot bypass it. Values are masked to their last four characters plus a fingerprint.</td></tr>
+<tr><td><code>document_uploads</code></td><td>Everyone who uploaded a file. Used for visibility and for the four-eyes rule.</td></tr>
+</table>
+
+<h2 id="controls">Controls</h2>
+<table>
+<tr><th>Risk</th><th>Control</th></tr>
+<tr><td>Model misreads a value</td><td>Field validators (mobile, NID, dates, age, money, choices, cross-field limits) flag it; approval re-runs them on the server.</td></tr>
+<tr><td>One person pushes a form through</td><td>Reviewers cannot approve any document they uploaded. Operators only see their own uploads.</td></tr>
+<tr><td>Text in the scan tries to steer the model</td><td>The prompt treats the page as data; output must match a strict schema; extra keys are dropped and every value is checked.</td></tr>
+<tr><td>Hostile upload</td><td>Magic-byte sniffing, size, page and pixel caps; only the worker renders; only rendered PNGs are ever served back.</td></tr>
+<tr><td>History rewritten</td><td>Hash chain plus refusal triggers; <code>/stats</code> verifies the whole chain. Tamper-evident, not tamper-proof: someone with the database file can rebuild it.</td></tr>
+<tr><td>Browser attacks</td><td>CSRF tokens, CSP <code>default-src 'self'</code>, signed sessions, login throttle by IP and by name, 404 for any document a user may not see.</td></tr>
+</table>
+
+<h3>Field rules (Bangladesh)</h3>
+<ul>
+  <li>Bangla digits are normalised first. Mobile: <code>+880</code>, <code>880</code> or <code>00880</code> prefixes accepted, must end as <code>01[3-9]XXXXXXXX</code>.</li>
+  <li>NID: 10, 13 or 17 digits; a 17-digit NID that does not start with the birth year is a warning.</li>
+  <li>Dates are day first, four-digit year. Age on today's Dhaka date: 21 to 65 for a card, 18 to 100 for an account.</li>
+  <li>Money strips Tk, BDT, ৳, Taka and <code>/-</code>. Requested card limit at most five times monthly income; minimum opening deposit 500 (Savings) or 10,000 (Current). The nominee cannot be the applicant.</li>
+</ul>
+
+<h2 id="eval">Evaluation</h2>
+<p>Twelve synthetic forms from a seeded generator (seed 2; the prompt was tuned on seed 1 only), read by <code>gemini-3.1-flash-lite</code> through the real pipeline: upload, worker, validators. Eight of them plant one error a validator must catch; some leave optional fields blank or write digits in Bangla.</p>
+<table>
+<tr><th>Measure</th><th>Result</th></tr>
+<tr><td>Filled fields read correctly</td><td>138 / 141 (97.9%, 95% CI 93.9–99.3%)</td></tr>
+<tr><td>Blank fields left blank</td><td>9 / 9</td></tr>
+<tr><td>Planted errors caught by validators</td><td>8 / 8</td></tr>
+<tr><td>Seconds per document</td><td>mean 2.9, max 4.1</td></tr>
+</table>
+<p>All three misses are NIDs handwritten in Bangla digits, where the model dropped or swapped a digit. Validators flagged two for the wrong length; the third had a valid length. That is the case for a reviewer on every form: the model is fast and usually right, and the person is there for the rest.</p>
+
+<footer>FormLens Pro. MIT licence. Source on <a href="https://github.com/Srabon444/formlens-pro">GitHub</a>.</footer>
+</main>
+</body>
+</html>
