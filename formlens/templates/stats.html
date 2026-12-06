@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Stats · FormLens Pro{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Stats</h1><p class="muted">Live numbers from this installation. Demo data, synthetic forms.</p></div></div>
+<div class="tiles">
+  <div class="tile"><span class="n">{{ s.total }}</span>documents</div>
+  {% for key, label in STATUS_LABELS.items() %}<div class="tile"><span class="n">{{ s.counts[key] }}</span>{{ label|lower }}</div>{% endfor %}
+  <div class="tile"><span class="n">{{ s.mean_seconds if s.mean_seconds is not none else '—' }}{% if s.mean_seconds is not none %}<small> s</small>{% endif %}</span>mean extraction time</div>
+  <div class="tile"><span class="n">{% if s.reviewed_fields %}{{ '%.1f' % (100 * (s.reviewed_fields - s.corrected_fields) / s.reviewed_fields) }}%{% else %}—{% endif %}</span>approved fields the model got right ({{ s.corrected_fields }} of {{ s.reviewed_fields }} corrected by a reviewer)</div>
+  <div class="tile"><span class="n {% if s.chain.ok %}ok{% else %}bad{% endif %}">{% if s.chain.ok %}intact{% else %}broken{% endif %}</span>audit hash chain, {{ s.chain.rows }} rows{% if s.chain.first_bad %}; first bad row {{ s.chain.first_bad }}{% endif %}</div>
+</div>
+{% if s.eval %}
+<section class="card">
+  <h2>Offline evaluation</h2>
+  <p class="muted small">{{ s.eval.n_documents }} synthetic forms (seed {{ s.eval.seed }}, not used for prompt tuning) · model <span class="mono">{{ s.eval.model }}</span> · {{ s.eval.date }}</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Measure</th><th>Result</th><th>95% CI</th></tr></thead>
+    <tbody>
+      <tr><td>Filled fields read correctly</td><td>{{ s.eval.filled.correct }} / {{ s.eval.filled.total }} ({{ '%.1f' % (100 * s.eval.filled.rate) }}%)</td><td>{{ '%.1f' % (100 * s.eval.filled.ci[0]) }}–{{ '%.1f' % (100 * s.eval.filled.ci[1]) }}%</td></tr>
+      <tr><td>Blank fields left blank</td><td>{{ s.eval.blank.correct }} / {{ s.eval.blank.total }}</td><td></td></tr>
+      <tr><td>Planted errors caught by validators</td><td>{{ s.eval.planted.caught }} / {{ s.eval.planted.total }}</td><td></td></tr>
+      <tr><td>Seconds per document</td><td>mean {{ s.eval.seconds.mean }}, max {{ s.eval.seconds.max }}</td><td></td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

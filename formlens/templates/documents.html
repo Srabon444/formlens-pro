@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Documents · FormLens Pro{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>{% if status == 'needs_review' %}Review queue{% else %}Documents{% endif %}</h1>
+    <p class="muted">{% if user.role == 'reviewer' %}Every uploaded form. Oldest first in the review queue.{% else %}Forms you uploaded.{% endif %}</p>
+  </div>
+  <form method="get" action="/documents" class="filters">
+    <select name="status" aria-label="Status">
+      <option value="">All statuses</option>
+      {% for key, label in STATUS_LABELS.items() %}<option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button class="secondary" type="submit">Filter</button>
+  </form>
+</div>
+{% if documents %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Document</th><th>Form</th><th>Status</th><th>Uploaded by</th><th>Reviewed by</th><th>Extract</th><th>Received</th></tr></thead>
+  <tbody>
+  {% for d in documents %}
+  <tr>
+    <td><a class="subject mono" href="/documents/{{ d.id }}">{{ d.id[:8] }}</a></td>
+    <td>{{ FORMS[d.form_type].label }}</td>
+    <td><span class="status s-{{ d.status }}">{{ STATUS_LABELS[d.status] }}</span>{% if d.status == 'queued' and d.attempts %} <span class="small muted">retry {{ d.attempts }}</span>{% endif %}</td>
+    <td>{{ d.uploader }}</td>
+    <td>{{ d.reviewer or '' }}</td>
+    <td class="nowrap">{% if d.extract_ms %}{{ '%.1f' % (d.extract_ms / 1000) }} s{% endif %}</td>
+    <td class="nowrap muted">{{ ago(d.created_at) }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">Nothing here yet.</p>
+{% endif %}
+{% endblock %}

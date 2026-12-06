@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Upload · FormLens Pro{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Upload a form</h1><p class="muted">PDF, PNG or JPEG, up to 4 pages. Extraction runs in the background; a reviewer checks every field before anything reaches core banking.</p></div></div>
+<section class="card narrow">
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="/upload" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Form type
+      <select name="form_type" required>
+        {% for key, f in FORMS.items() %}<option value="{{ key }}">{{ f.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="drop">Scanned form <input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required></label>
+    <button type="submit">Upload and extract</button>
+  </form>
+</section>
+{% endblock %}

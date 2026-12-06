@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}FormLens Pro{% endblock %}</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% if user %}
+<header class="top">
+  <a class="brand" href="/documents" aria-label="FormLens Pro home">
+    <img class="logo logo-light" src="/static/logo-light.svg" alt="FormLens Pro">
+    <img class="logo logo-dark" src="/static/logo-dark.svg" alt="">
+  </a>
+  <nav>
+    {% set here = request.url.path %}
+    <a href="/documents" {% if here.startswith('/documents') and not request.query_params.get('status') %}aria-current="page"{% endif %}>Documents</a>
+    {% if user.role == 'reviewer' %}
+    <a href="/documents?status=needs_review" {% if request.query_params.get('status') == 'needs_review' %}aria-current="page"{% endif %}>Review queue{% if review_count %} <span class="count">{{ review_count }}</span>{% endif %}</a>
+    {% else %}
+    <a href="/upload" {% if here.startswith('/upload') %}aria-current="page"{% endif %}>Upload</a>
+    {% endif %}
+    <a href="/stats" {% if here.startswith('/stats') %}aria-current="page"{% endif %}>Stats</a>
+  </nav>
+  <form method="post" action="/logout" class="who">
+    <span>{{ user.name }} · {{ user.role }}</span>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="link" type="submit">Sign out</button>
+  </form>
+</header>
+{% endif %}
+<main>
+  {% if flash %}<p class="flash" role="status">{{ flash }}</p>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

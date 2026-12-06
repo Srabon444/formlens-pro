@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ form.label }} {{ doc.id[:8] }} · FormLens Pro{% endblock %}
+{% block head %}{% if doc.status in ('queued', 'processing') %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>{{ form.label }} <span class="mono muted small">{{ doc.id[:8] }}</span></h1>
+    <p class="muted small">Uploaded {{ ago(doc.created_at) }} by {{ names[doc.uploaded_by] }}{% if doc.model %} · extracted by <span class="mono">{{ doc.model }}</span> in {{ '%.1f' % (doc.extract_ms / 1000) }} s{% endif %}{% if doc.reviewed_by %} · reviewed by {{ names[doc.reviewed_by] }}{% endif %}</p>
+  </div>
+  <span class="status big s-{{ doc.status }}">{{ STATUS_LABELS[doc.status] }}</span>
+</div>
+
+{% if doc.status in ('queued', 'processing') %}
+<p class="note">Extraction is running{% if doc.attempts > 1 %} (attempt {{ doc.attempts }}){% endif %}. This page refreshes by itself.{% if doc.error %} Last error: {{ doc.error }}{% endif %}</p>
+{% elif doc.status == 'failed' %}
+<div class="card">
+  <p class="error">Extraction failed: {{ doc.error }}</p>
+  <form method="post" action="/documents/{{ doc.id }}/retry" class="row">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit">Retry extraction</button>
+  </form>
+</div>
+{% elif doc.status == 'rejected' %}
+<p class="error">Rejected: {{ doc.reject_reason }}</p>
+{% elif doc.status == 'approved' %}
+<p class="note">Approved. The record below was handed to core banking; it can no longer change.</p>
+{% endif %}
+
+{% if fields %}
+<div class="review">
+  <section class="card scan" aria-label="Scanned pages">
+    {% for n in range(1, (doc.pages or 0) + 1) %}<img src="/documents/{{ doc.id }}/pages/{{ n }}" alt="Page {{ n }} of the scanned form">{% endfor %}
+  </section>
+  <section class="card">
+    <div class="summary">
+      <h2>Extracted fields</h2>
+      {% if result.errors %}<span class="status s-failed">{{ result.errors|length }} to fix</span>{% else %}<span class="status s-approved">All checks pass</span>{% endif %}
+      {% if result.warnings %}<span class="status s-needs_review">{{ result.warnings|length }} to check</span>{% endif %}
+    </div>
+    {% if can_review %}<form method="post" action="/documents/{{ doc.id }}/review">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="fields_version" value="{{ doc.fields_version }}">{% endif %}
+      {% for f in form.fields %}
+      {% set row = fields.get(f.key) %}
+      {% set errs = result.errors.get(f.key, []) %}
+      {% set warns = result.warnings.get(f.key, []) %}
+      <div class="field {% if errs %}bad{% elif warns %}warn{% endif %}">
+        <span>{{ f.label }}{% if not f.required %} <em>(optional)</em>{% endif %}</span>
+        {% if can_review %}
+        <input name="f_{{ f.key }}" value="{{ row.value or '' }}" maxlength="{{ f.max_len * 2 }}" aria-label="{{ f.label }}"{% if errs %} aria-invalid="true"{% endif %}>
+        {% else %}
+        <div class="value">{{ row.value or '—' }}</div>
+        {% endif %}
+        {% for e in errs %}<span class="msg bad">{{ e }}</span>{% endfor %}
+        {% for w in warns %}<span class="msg warn">{{ w }}</span>{% endfor %}
+        {% if row and row.value != row.extracted %}<span class="msg was">Model read: {{ row.extracted or 'blank' }}</span>{% endif %}
+      </div>
+      {% endfor %}
+    {% if can_review %}
+      <div class="row">
+        <button type="submit" name="action" value="approve">Approve and send to core</button>
+        <button type="submit" name="action" value="save" class="secondary">Save changes</button>
+      </div>
+    </form>
+    <details>
+      <summary>Reject this document</summary>
+      <form method="post" action="/documents/{{ doc.id }}/reject" class="row">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="fields_version" value="{{ doc.fields_version }}">
+        <label>Reason <textarea name="reason" rows="2" maxlength="500" required></textarea></label>
+        <button type="submit" class="danger">Reject</button>
+      </form>
+    </details>
+    {% elif doc.status == 'needs_review' and user.role == 'reviewer' %}
+    <p class="note">You uploaded this document, so another reviewer must review it.</p>
+    {% elif doc.status == 'needs_review' %}
+    <p class="note">Waiting for a reviewer.</p>
+    {% endif %}
+  </section>
+</div>
+{% endif %}
+
+<section class="card">
+  <h2>Audit trail</h2>
+  <ol class="trail">
+    {% for t in trail %}
+    <li>
+      <span class="muted nowrap">{{ ago(t.created_at) }}</span>
+      <span><span class="act">{{ t.action|replace('_', ' ') }}</span><br><span class="small muted">{{ t.actor }}</span></span>
+      <span class="det">{% for k, v in parse(t.detail).items() %}{{ k|replace('_', ' ') }}: <span class="mono">{{ v if v is not none else '—' }}</span>{% if not loop.last %} · {% endif %}{% endfor %} <span class="mono small" title="Row hash">#{{ t.hash[:10] }}</span></span>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endblock %}

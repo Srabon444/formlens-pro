@@ -1,0 +1,18 @@
+[project]
+name = "formlens-pro"
+version = "1.0.0"
+description = "Asynchronous vision-LLM extraction for bank onboarding forms, with validation, mandatory human review and a hash-chained audit trail."
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+ignore = ["S101", "S608", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106"]
+"scripts/*" = ["S"]
+"formlens/samples.py" = ["S311"]
